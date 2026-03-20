@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GPS Pro - Modo Noche | Pantalla oscura, voz activa</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a237e, #4a148c);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #e0e0e0, #bdbdbd);
+            color: #1a237e;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            margin-top: 20px;
+            transition: all 0.5s;
+        }
+
+        /* MODO NOCHE - Pantalla muy oscura pero funcionando */
+        .container.night-mode {
+            background-color: rgba(0, 0, 0, 0.98) !important;
+            backdrop-filter: blur(0px) !important;
+        }
+
+        .container.night-mode .info-card,
+        .container.night-mode .status-card,
+        .container.night-mode .mini-map,
+        .container.night-mode footer {
+            opacity: 0.08 !important;
+            transition: opacity 0.3s;
+        }
+
+        .container.night-mode button:not(.night-mode-toggle):not(.emergency-btn) {
+            opacity: 0.08 !important;
+        }
+
+        .container.night-mode h1,
+        .container.night-mode .subtitle {
+            opacity: 0.08 !important;
+        }
+
+        /* El botón de modo noche siempre visible */
+        .night-mode-toggle {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: white;
+            padding: 5px;
+            position: relative;
+            z-index: 100;
+        }
+
+        .night-mode-toggle.active {
+            color: #ff8e53;
+            text-shadow: 0 0 5px #ff8e53;
+            animation: pulse-orange 1s infinite;
+        }
+
+        body.light-mode .night-mode-toggle {
+            color: #1a237e;
+        }
+
+        @keyframes pulse-orange {
+            0% { text-shadow: 0 0 0px #ff8e53; }
+            100% { text-shadow: 0 0 10px #ff8e53; }
+        }
+
+        /* Botón emergencia siempre visible incluso en modo noche */
+        .btn-emergency {
+            background: linear-gradient(45deg, #d32f2f, #b71c1c);
+            color: white;
+            font-size: 1.1rem;
+            padding: 15px;
+            box-shadow: 0 0 15px rgba(211, 47, 47, 0.5);
+            animation: pulse-red 1.5s infinite;
+            position: relative;
+            z-index: 100;
+        }
+
+        .container.night-mode .btn-emergency {
+            opacity: 1 !important;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 5px rgba(211, 47, 47, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(211, 47, 47, 0.9); }
+            100% { box-shadow: 0 0 5px rgba(211, 47, 47, 0.5); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            text-align: center;
+            margin-top: 5px;
+        }
+
+        .status-card {
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .status-title {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+        }
+
+        #status {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            min-height: 55px;
+        }
+
+        .speaking-indicator {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            color: #ff8e53;
+        }
+
+        .speaking-indicator i {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .info-card {
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .info-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #4fc3f7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .info-content {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 10px;
+            word-break: break-word;
+            font-size: 0.9rem;
+        }
+
+        .coordinates {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .coordinate-item {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .coordinate-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .coordinate-value {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #4fc3f7, #2979ff);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #34a853, #1e7e34);
+            color: white;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 5px;
+            border-radius: 5px;
+            background: #4fc3f7;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 45px;
+            height: 22px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 22px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #4fc3f7;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(23px);
+        }
+
+        .mini-map {
+            width: 100%;
+            height: 200px;
+            background: #1e2a3a;
+            border-radius: 12px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .mini-map iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 20px;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 550px) {
+            .container {
+                padding: 15px;
+            }
+            .buttons-row {
+                flex-direction: column;
+            }
+            button {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.3rem;
+            }
+        }
+
+        .screen-alert {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4fc3f7;
+            color: #1a237e;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            animation: fadeOut 3s ease forwards;
+        }
+
+        .emergency-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            flex-direction: column;
+            gap: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .emergency-card {
+            background: linear-gradient(135deg, #d32f2f, #b71c1c);
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 350px;
+            margin: 20px;
+        }
+
+        .emergency-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+
+        .emergency-card p {
+            margin-bottom: 20px;
+            font-size: 1rem;
+        }
+
+        .emergency-buttons {
+            display: flex;
+            gap: 15px;
+            flex-direction: column;
+        }
+
+        .emergency-buttons button {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+        }
+
+        .close-emergency {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+
+        .emergency-voice {
+            font-size: 0.8rem;
+            margin-top: 10px;
+            color: #ffaa00;
+        }
+
+        .night-mode-info {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: #ff8e53;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 1500;
+            display: none;
+            max-width: 300px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <header>
+            <h1>
+                <i class="fas fa-map-marker-alt"></i> GPS Pro
+                <button class="night-mode-toggle" id="nightModeBtn" title="Modo Noche - Pantalla oscura, voz activa"><i class="fas fa-moon"></i></button>
+                <button class="night-mode-toggle" id="screenKeepBtn" title="Pantalla siempre encendida"><i class="fas fa-sun"></i></button>
+                <button class="night-mode-toggle" id="themeBtn"><i class="fas fa-palette"></i></button>
+            </h1>
+            <div class="subtitle">🌙 Modo Noche: pantalla muy oscura, voz activa, sin apagar el móvil</div>
+        </header>
+
+        <div class="status-card">
+            <div class="status-title"><i class="fas fa-satellite"></i> Estado</div>
+            <div id="status">Obteniendo ubicación...</div>
+            <div class="speaking-indicator" id="speakingIndicator">
+                <i class="fas fa-volume-up"></i> Hablando...
+            </div>
+            <div class="slider-container">
+                <i class="fas fa-tachometer-alt"></i>
+                <input type="range" id="voiceSpeed" min="0.5" max="1.5" step="0.05" value="0.9">
+                <span id="speedValue">0.9</span>
+            </div>
+            <div class="auto-speak-toggle" style="margin-top: 10px;">
+                <span>Voz automática:</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="autoSpeakToggle" checked>
+                    <span class="slider"></span>
+                </label>
+                <span id="autoSpeakStatus">Activada</span>
+            </div>
+        </div>
+
+        <div class="loading" id="loading" style="display: none; text-align: center; margin: 10px;">
+            <div class="loading-spinner" style="width: 30px; height: 30px; border-width: 3px; margin: 0 auto;"></div>
+            <p>Obteniendo ubicación...</p>
+        </div>
+        <div class="error" id="error" style="display: none;"></div>
+        <div class="success" id="success" style="display: none;"></div>
+
+        <div class="info-card">
+            <div class="info-title"><i class="fas fa-map-pin"></i> Coordenadas GPS</div>
+            <div class="coordinates">
+                <div class="coordinate-item">
+                    <div class="coordinate-label">Latitud</div>
+                    <div class="coordinate-value" id="latitude">--</div>
+                </div>
+                <div class="coordinate-item">
+                    <div class="coordinate-label">Longitud</div>
+                    <div class="coordinate-value" id="longitude">--</div>
+                </div>
+            </div>
+            <div id="accuracy" class="accuracy" style="font-size: 0.8rem; text-align: center; margin-top: 8px;"></div>
+        </div>
+
+        <div class="info-card">
+            <div class="info-title">
+                <i class="fas fa-road"></i> Dirección Completa
+                <button id="copyAddressBtn" style="background: none; padding: 4px 8px; font-size: 0.7rem;"><i class="fas fa-copy"></i> Copiar</button>
+            </div>
+            <div class="info-content" id="address">Esperando ubicación...</div>
+        </div>
+
+        <div class="info-card">
+            <div class="info-title"><i class="fas fa-street-view"></i> Calle Actual</div>
+            <div class="info-content" id="street">Esperando ubicación...</div>
+        </div>
+
+        <div class="info-card">
+            <div class="info-title"><i class="fas fa-map"></i> Mapa</div>
+            <div class="mini-map" id="miniMap">
+                <iframe id="mapFrame" src="about:blank"></iframe>
+            </div>
+        </div>
+
+        <div class="buttons-row">
+            <button id="emergencyBtn" class="btn-emergency">
+                <i class="fas fa-phone-alt"></i> 🚨 EMERGENCIA 112 🚨
+            </button>
+        </div>
+
+        <div class="buttons-row">
+            <button id="getLocationBtn" class="btn-primary"><i class="fas fa-location-crosshairs"></i> Actualizar</button>
+            <button id="speakBtn" class="btn-danger"><i class="fas fa-volume-up"></i> Decir Calle</button>
+            <button id="stopSpeechBtn" class="btn-secondary"><i class="fas fa-stop"></i> Detener</button>
+        </div>
+        <div class="buttons-row">
+            <button id="googleMapsBtn" class="btn-success"><i class="fab fa-google"></i> Google Maps</button>
+            <button id="shareBtn" class="btn-primary"><i class="fas fa-share-alt"></i> Compartir</button>
+            <button id="resetBtn" class="btn-secondary"><i class="fas fa-redo"></i> Reiniciar</button>
+        </div>
+
+        <footer>
+            <p>🌙 <strong>MODO NOCHE</strong>: Pantalla muy oscura pero la app sigue funcionando. La voz dice las calles.</p>
+            <p>🔆 Botón SOL: evita que la pantalla se apague automáticamente</p>
+            <p>🚨 Botón ROJO: Emergencia 112 con tu ubicación exacta</p>
+        </footer>
+    </div>
+
+    <div id="emergencyPanel" class="emergency-panel">
+        <div class="emergency-card">
+            <i class="fas fa-exclamation-triangle" style="font-size: 60px; margin-bottom: 20px;"></i>
+            <h2>🚨 EMERGENCIA 🚨</h2>
+            <p id="emergencyLocation">Obteniendo ubicación...</p>
+            <div class="emergency-buttons">
+                <button id="call112Btn" style="background: #d32f2f;"><i class="fas fa-phone-alt"></i> LLAMAR AL 112</button>
+                <button id="shareEmergencyBtn" style="background: #4fc3f7;"><i class="fas fa-share-alt"></i> ENVIAR UBICACIÓN</button>
+                <button id="closeEmergencyBtn" class="close-emergency"><i class="fas fa-times"></i> CERRAR</button>
+            </div>
+            <div class="emergency-voice">
+                <i class="fas fa-volume-up"></i> La voz dirá tu ubicación
+            </div>
+        </div>
+    </div>
+
+    <div id="screenAlert" class="screen-alert"></div>
+    <div id="nightModeInfo" class="night-mode-info"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusEl = document.getElementById('status');
+            const latEl = document.getElementById('latitude');
+            const lngEl = document.getElementById('longitude');
+            const addressEl = document.getElementById('address');
+            const streetEl = document.getElementById('street');
+            const accuracyEl = document.getElementById('accuracy');
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error');
+            const successEl = document.getElementById('success');
+            const getLocationBtn = document.getElementById('getLocationBtn');
+            const speakBtn = document.getElementById('speakBtn');
+            const stopSpeechBtn = document.getElementById('stopSpeechBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const googleMapsBtn = document.getElementById('googleMapsBtn');
+            const shareBtn = document.getElementById('shareBtn');
+            const copyAddressBtn = document.getElementById('copyAddressBtn');
+            const autoSpeakToggle = document.getElementById('autoSpeakToggle');
+            const autoSpeakStatus = document.getElementById('autoSpeakStatus');
+            const voiceSpeed = document.getElementById('voiceSpeed');
+            const speedValue = document.getElementById('speedValue');
+            const themeBtn = document.getElementById('themeBtn');
+            const screenKeepBtn = document.getElementById('screenKeepBtn');
+            const nightModeBtn = document.getElementById('nightModeBtn');
+            const speakingIndicator = document.getElementById('speakingIndicator');
+            const mapFrame = document.getElementById('mapFrame');
+            const screenAlert = document.getElementById('screenAlert');
+            const emergencyBtn = document.getElementById('emergencyBtn');
+            const emergencyPanel = document.getElementById('emergencyPanel');
+            const call112Btn = document.getElementById('call112Btn');
+            const shareEmergencyBtn = document.getElementById('shareEmergencyBtn');
+            const closeEmergencyBtn = document.getElementById('closeEmergencyBtn');
+            const emergencyLocation = document.getElementById('emergencyLocation');
+            const mainContainer = document.getElementById('mainContainer');
+            const nightModeInfo = document.getElementById('nightModeInfo');
+
+            let currentPosition = null;
+            let watchId = null;
+            let isSpeaking = false;
+            let speechSynth = window.speechSynthesis;
+            let currentStreet = "";
+            let currentFullAddress = "";
+            let autoSpeak = true;
+            let speechRate = 0.9;
+            let wakeLock = null;
+            let nightModeActive = false;
+
+            if (speechSynth) {
+                speechSynth.getVoices();
+                speechSynth.onvoiceschanged = () => {};
+            }
+
+            // Modo Noche - Pantalla muy oscura pero APP FUNCIONA
+            function enableNightMode() {
+                nightModeActive = true;
+                mainContainer.classList.add('night-mode');
+                nightModeBtn.classList.add('active');
+                nightModeBtn.innerHTML = '<i class="fas fa-moon"></i>';
+                
+                showAlert('🌙 Modo Noche ACTIVADO. Pantalla muy oscura. La voz sigue activa.');
+                
+                // Hablar confirmación
+                setTimeout(() => {
+                    speakEmergencyText("Modo noche activado. Pantalla oscura. Sigo diciendo las calles.");
+                }, 500);
+                
+                // Mostrar info
+                nightModeInfo.innerHTML = '🌙 Modo Noche<br>Pantalla oscura<br>La voz sigue activa<br>Pulsa 🌙 para salir';
+                nightModeInfo.style.display = 'block';
+                setTimeout(() => {
+                    nightModeInfo.style.display = 'none';
+                }, 4000);
+            }
+
+            function disableNightMode() {
+                nightModeActive = false;
+                mainContainer.classList.remove('night-mode');
+                nightModeBtn.classList.remove('active');
+                nightModeBtn.innerHTML = '<i class="fas fa-moon"></i>';
+                showAlert('🌙 Modo Noche DESACTIVADO. Pantalla normal.');
+                speakEmergencyText("Modo noche desactivado. Pantalla visible.");
+            }
+
+            function toggleNightMode() {
+                if (nightModeActive) {
+                    disableNightMode();
+                } else {
+                    enableNightMode();
+                }
+            }
+
+            nightModeBtn.addEventListener('click', toggleNightMode);
+
+            // Pantalla siempre encendida (evita bloqueo automático)
+            async function requestWakeLock() {
+                if ('wakeLock' in navigator) {
+                    try {
+                        wakeLock = await navigator.wakeLock.request('screen');
+                        screenKeepBtn.classList.add('active');
+                        screenKeepBtn.innerHTML = '<i class="fas fa-sun"></i>';
+                        showAlert('🔆 Pantalla siempre encendida ACTIVADA. El móvil no se bloqueará.');
+                    } catch (err) {
+                        showAlert('⚠️ No se pudo activar. Algunos navegadores no lo soportan.');
+                    }
+                } else {
+                    showAlert('⚠️ Tu navegador no soporta esta función');
+                }
+            }
+
+            async function releaseWakeLock() {
+                if (wakeLock !== null) {
+                    await wakeLock.release();
+                    wakeLock = null;
+                    screenKeepBtn.classList.remove('active');
+                    screenKeepBtn.innerHTML = '<i class="fas fa-sun"></i>';
+                    showAlert('🔆 Pantalla siempre encendida DESACTIVADA');
+                }
+            }
+
+            function toggleWakeLock() {
+                if (wakeLock === null) {
+                    requestWakeLock();
+                } else {
+                    releaseWakeLock();
+                }
+            }
+
+            screenKeepBtn.addEventListener('click', toggleWakeLock);
+
+            function showAlert(msg) {
+                screenAlert.textContent = msg;
+                screenAlert.style.display = 'block';
+                setTimeout(() => {
+                    screenAlert.style.display = 'none';
+                }, 3000);
+            }
+
+            // Función para hablar
+            function speakEmergencyText(text) {
+                if (!speechSynth) return;
+                speechSynth.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.rate = 0.9;
+                const voices = speechSynth.getVoices();
+                const spanishVoice = voices.find(v => v.lang.startsWith('es'));
+                if (spanishVoice) utterance.voice = spanishVoice;
+                speechSynth.speak(utterance);
+            }
+
+            function speakText(text) {
+                if (!speechSynth) return;
+                speechSynth.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.rate = speechRate;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                const voices = speechSynth.getVoices();
+                const spanishVoice = voices.find(v => v.lang.startsWith('es'));
+                if (spanishVoice) utterance.voice = spanishVoice;
+
+                utterance.onstart = () => {
+                    isSpeaking = true;
+                    speakBtn.innerHTML = '<i class="fas fa-stop"></i> Detener';
+                    speakingIndicator.style.display = 'flex';
+                };
+
+                utterance.onend = () => {
+                    isSpeaking = false;
+                    speakBtn.innerHTML = '<i class="fas fa-volume-up"></i> Decir Calle';
+                    speakingIndicator.style.display = 'none';
+                };
+
+                utterance.onerror = () => {
+                    isSpeaking = false;
+                    speakBtn.innerHTML = '<i class="fas fa-volume-up"></i> Decir Calle';
+                    speakingIndicator.style.display = 'none';
+                };
+
+                speechSynth.speak(utterance);
+            }
+
+            function speakStreet() {
+                if (isSpeaking) {
+                    speechSynth.cancel();
+                    isSpeaking = false;
+                    speakBtn.innerHTML = '<i class="fas fa-volume-up"></i> Decir Calle';
+                    speakingIndicator.style.display = 'none';
+                    return;
+                }
+                if (!currentStreet || currentStreet === "Calle no identificada") {
+                    speakText("No se pudo identificar la calle.");
+                } else {
+                    speakText(`Estás en la calle ${currentStreet}`);
+                }
+            }
+
+            function stopSpeech() {
+                if (speechSynth.speaking) {
+                    speechSynth.cancel();
+                    isSpeaking = false;
+                    speakBtn.innerHTML = '<i class="fas fa-volume-up"></i> Decir Calle';
+                    speakingIndicator.style.display = 'none';
+                }
+            }
+
+            // Emergencia
+            function showEmergencyPanel() {
+                let locationText = "";
+                let speakText = "";
+                
+                if (!currentPosition) {
+                    locationText = "⚠️ No se pudo obtener ubicación. Activa el GPS.";
+                    speakText = "Emergencia activada. No se pudo obtener la ubicación. Activa el GPS.";
+                } else {
+                    const lat = currentPosition.coords.latitude;
+                    const lng = currentPosition.coords.longitude;
+                    const mapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                    const streetName = currentStreet || "ubicación desconocida";
+                    
+                    locationText = `
+                        📍 <strong>${streetName}</strong><br>
+                        🗺️ ${lat.toFixed(6)}, ${lng.toFixed(6)}<br>
+                        🔗 <a href="${mapsLink}" target="_blank" style="color: #4fc3f7;">Ver en mapa</a>
+                    `;
+                    
+                    speakText = `EMERGENCIA ACTIVADA. Tu ubicación es: ${streetName}. Coordenadas: ${lat.toFixed(6)} grados norte, ${lng.toFixed(6)} grados oeste.`;
+                }
+                
+                emergencyLocation.innerHTML = locationText;
+                emergencyPanel.style.display = 'flex';
+                speakEmergencyText(speakText);
+                
+                if (navigator.vibrate) {
+                    navigator.vibrate([500, 200, 500, 200, 1000]);
+                }
+            }
+
+            function callEmergency() {
+                if (!currentPosition) {
+                    speakEmergencyText("No hay ubicación disponible.");
+                    alert("Primero activa el GPS.");
+                    return;
+                }
+                speakEmergencyText("Llamando al 1 1 2");
+                window.location.href = "tel:112";
+                showAlert("📞 Llamando al 112...");
+            }
+
+            function shareEmergencyLocation() {
+                if (!currentPosition) {
+                    alert("Primero activa el GPS.");
+                    return;
+                }
+                const lat = currentPosition.coords.latitude;
+                const lng = currentPosition.coords.longitude;
+                const mapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
+                const message = `🚨 EMERGENCIA 🚨\n\n📍 Mi ubicación actual:\n${currentStreet || "Calle no identificada"}\n🗺️ ${mapsLink}\n\n📞 Por favor, necesito ayuda.`;
+                
+                speakEmergencyText("Enviando ubicación por mensaje");
+                
+                if (navigator.share) {
+                    navigator.share({
+                        title: "🚨 EMERGENCIA - Mi ubicación",
+                        text: message
+                    }).catch(() => {
+                        navigator.clipboard.writeText(message);
+                        showAlert("📋 Ubicación copiada");
+                    });
+                } else {
+                    navigator.clipboard.writeText(message);
+                    showAlert("📋 Ubicación copiada");
+                }
+            }
+
+            emergencyBtn.addEventListener('click', showEmergencyPanel);
+            call112Btn.addEventListener('click', callEmergency);
+            shareEmergencyBtn.addEventListener('click', shareEmergencyLocation);
+            closeEmergencyBtn.addEventListener('click', () => {
+                emergencyPanel.style.display = 'none';
+                speakEmergencyText("Emergencia cancelada");
+            });
+
+            // GPS
+            function updateMap(lat, lng) {
+                mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}&layer=mapnik&marker=${lat},${lng}`;
+            }
+
+            function getLocation() {
+                loadingEl.style.display = 'block';
+                errorEl.style.display = 'none';
+                statusEl.textContent = 'Obteniendo ubicación...';
+
+                if (!navigator.geolocation) {
+                    showError("Geolocalización no soportada.");
+                    loadingEl.style.display = 'none';
+                    return;
+                }
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        loadingEl.style.display = 'none';
+                        currentPosition = position;
+                        updateUI(position);
+                        getAddress(position.coords.latitude, position.coords.longitude);
+                        showSuccess("Ubicación actualizada");
+
+                        if (watchId) navigator.geolocation.clearWatch(watchId);
+                        watchId = navigator.geolocation.watchPosition(
+                            (p) => { updateUI(p); getAddress(p.coords.latitude, p.coords.longitude); },
+                            (e) => showError("Error siguiendo ubicación"),
+                            { enableHighAccuracy: true }
+                        );
+                    },
+                    (error) => {
+                        loadingEl.style.display = 'none';
+                        let msg = "Error: ";
+                        if (error.code === 1) msg += "Permiso denegado";
+                        else if (error.code === 2) msg += "Ubicación no disponible";
+                        else if (error.code === 3) msg += "Tiempo agotado";
+                        else msg += "Error desconocido";
+                        showError(msg);
+                        statusEl.textContent = 'Error';
+                    },
+                    { enableHighAccuracy: true, timeout: 10000 }
+                );
+            }
+
+            function updateUI(position) {
+                const coords = position.coords;
+                latEl.textContent = coords.latitude.toFixed(6);
+                lngEl.textContent = coords.longitude.toFixed(6);
+                accuracyEl.textContent = `Precisión: ±${Math.round(coords.accuracy)}m`;
+                statusEl.textContent = nightModeActive ? '🌙 Modo Noche - Escuchando calles' : '📍 Siguiendo ruta';
+                statusEl.style.color = '#69f0ae';
+                updateMap(coords.latitude, coords.longitude);
+            }
+
+            async function getAddress(lat, lng) {
+                try {
+                    if (!nightModeActive) {
+                        addressEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Obteniendo...';
+                        streetEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Obteniendo...';
+                    }
+
+                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`);
+                    const data = await response.json();
+
+                    if (data && data.address) {
+                        currentFullAddress = data.display_name || "Dirección no disponible";
+                        if (!nightModeActive) addressEl.textContent = currentFullAddress;
+
+                        let street = data.address.road || data.address.street || data.address.pedestrian || data.address.footway;
+                        if (!street) {
+                            if (data.address.village) street = "Cerca de " + data.address.village;
+                            else if (data.address.town) street = "Cerca de " + data.address.town;
+                            else if (data.address.city) street = "Cerca de " + data.address.city;
+                            else street = "Calle no identificada";
+                        }
+                        
+                        if (street !== currentStreet && autoSpeak && street !== "Calle no identificada") {
+                            currentStreet = street;
+                            if (!nightModeActive) streetEl.textContent = street;
+                            setTimeout(() => speakStreet(), 300);
+                        } else {
+                            currentStreet = street;
+                            if (!nightModeActive) streetEl.textContent = street;
+                        }
+                    }
+                } catch (e) {
+                    if (!nightModeActive) {
+                        addressEl.textContent = "Error al obtener dirección";
+                        streetEl.textContent = "Error";
+                    }
+                }
+            }
+
+            function shareLocation() {
+                if (!currentPosition) {
+                    showError("Primero obtén tu ubicación.");
+                    return;
+                }
+                const lat = currentPosition.coords.latitude;
+                const lng = currentPosition.coords.longitude;
+                const text = `📍 Mi ubicación actual:\n${currentStreet || "Calle no identificada"}\nhttps://www.google.com/maps?q=${lat},${lng}`;
+                
+                if (navigator.share) {
+                    navigator.share({ title: "Mi ubicación", text: text });
+                } else {
+                    navigator.clipboard.writeText(text);
+                    showSuccess("Ubicación copiada");
+                }
+            }
+
+            function copyAddress() {
+                if (!currentFullAddress || currentFullAddress === "Esperando ubicación...") {
+                    showError("No hay dirección para copiar.");
+                    return;
+                }
+                navigator.clipboard.writeText(currentFullAddress);
+                showSuccess("Dirección copiada");
+            }
+
+            function openGoogleMaps() {
+                if (!currentPosition) {
+                    showError("Primero obtén tu ubicación.");
+                    return;
+                }
+                const lat = currentPosition.coords.latitude;
+                const lng = currentPosition.coords.longitude;
+                window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+            }
+
+            function resetLocation() {
+                stopSpeech();
+                if (watchId) navigator.geolocation.clearWatch(watchId);
+                currentPosition = null;
+                currentStreet = "";
+                currentFullAddress = "";
+                latEl.textContent = '--';
+                lngEl.textContent = '--';
+                addressEl.textContent = 'Esperando ubicación...';
+                streetEl.textContent = 'Esperando ubicación...';
+                accuracyEl.textContent = '';
+                statusEl.textContent = 'Esperando ubicación...';
+                statusEl.style.color = '#fff';
+                mapFrame.src = 'about:blank';
+                showSuccess("Todo reiniciado");
+                getLocation();
+            }
+
+            function showError(msg) {
+                errorEl.textContent = msg;
+                errorEl.style.display = 'block';
+                setTimeout(() => errorEl.style.display = 'none', 4000);
+            }
+
+            function showSuccess(msg) {
+                successEl.textContent = msg;
+                successEl.style.display = 'block';
+                setTimeout(() => successEl.style.display = 'none', 3000);
+            }
+
+            voiceSpeed.addEventListener('input', () => {
+                speechRate = parseFloat(voiceSpeed.value);
+                speedValue.textContent = speechRate;
+                localStorage.setItem('voiceRate', speechRate);
+            });
+
+            autoSpeakToggle.addEventListener('change', () => {
+                autoSpeak = autoSpeakToggle.checked;
+                autoSpeakStatus.textContent = autoSpeak ? "Activada" : "Desactivada";
+                localStorage.setItem('autoSpeak', autoSpeak);
+            });
+
+            themeBtn.addEventListener('click', () => {
+                document.body.classList.toggle('light-mode');
+                const icon = themeBtn.querySelector('i');
+                if (document.body.classList.contains('light-mode')) {
+                    icon.classList.remove('fa-palette');
+                    icon.classList.add('fa-palette');
+                } else {
+                    icon.classList.remove('fa-palette');
+                    icon.classList.add('fa-palette');
+                }
+                localStorage.setItem('darkMode', !document.body.classList.contains('light-mode'));
+            });
+
+            function loadPreferences() {
+                const savedAuto = localStorage.getItem('autoSpeak');
+                if (savedAuto !== null) {
+                    autoSpeak = savedAuto === 'true';
+                    autoSpeakToggle.checked = autoSpeak;
+                    autoSpeakStatus.textContent = autoSpeak ? "Activada" : "Desactivada";
+                }
+                const savedRate = localStorage.getItem('voiceRate');
+                if (savedRate !== null) {
+                    speechRate = parseFloat(savedRate);
+                    voiceSpeed.value = speechRate;
+                    speedValue.textContent = speechRate;
+                }
+                const darkMode = localStorage.getItem('darkMode');
+                if (darkMode === 'false') {
+                    document.body.classList.add('light-mode');
+                }
+            }
+
+            getLocationBtn.addEventListener('click', getLocation);
+            speakBtn.addEventListener('click', speakStreet);
+            stopSpeechBtn.addEventListener('click', stopSpeech);
+            resetBtn.addEventListener('click', resetLocation);
+            googleMapsBtn.addEventListener('click', openGoogleMaps);
+            shareBtn.addEventListener('click', shareLocation);
+            copyAddressBtn.addEventListener('click', copyAddress);
+
+            loadPreferences();
+            getLocation();
+        });
+    </script>
+</body>
+</html>
